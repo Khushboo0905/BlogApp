@@ -1,0 +1,213 @@
+﻿@model HomeViewModel
+@{
+    ViewData["Title"] = "Stories";
+    ViewData["FullBleed"] = true;
+    var filters = Model.Filters;
+    var posts = Model.BlogPosts;
+    var selected = filters.CategoryIds.ToHashSet();
+    var singleCategory = selected.Count == 1
+        ? Model.Tags.FirstOrDefault(tag => tag.Id == selected.First())
+        : null;
+    var titleLead = singleCategory == null ? "Latest stories" : "Latest trends";
+    var titleRest = singleCategory?.DisplayName ?? "worth reading";
+
+    string PageUrl(int page, IEnumerable<Guid>? categories = null, string? author = "", bool keepAuthor = true, bool keepSearch = true, bool keepDates = true)
+    {
+        var query = new List<string>
+        {
+            $"page={page}",
+            $"pageSize={filters.PageSize}",
+            $"sort={Uri.EscapeDataString(filters.Sort)}"
+        };
+
+        if (keepSearch && !string.IsNullOrEmpty(filters.Search))
+        {
+            query.Add("search=" + Uri.EscapeDataString(filters.Search));
+        }
+
+        if (keepAuthor && !string.IsNullOrEmpty(filters.Author))
+        {
+            query.Add("author=" + Uri.EscapeDataString(author == "" ? filters.Author : author!));
+        }
+
+        if (keepDates && filters.FromDate.HasValue)
+        {
+            query.Add("fromDate=" + filters.FromDate.Value.ToString("yyyy-MM-dd"));
+        }
+
+        if (keepDates && filters.ToDate.HasValue)
+        {
+            query.Add("toDate=" + filters.ToDate.Value.ToString("yyyy-MM-dd"));
+        }
+
+        foreach (var categoryId in categories ?? filters.CategoryIds)
+        {
+            query.Add("categoryIds=" + categoryId);
+        }
+
+        return Url.Action("Index", "Home") + "?" + string.Join("&", query);
+    }
+}
+
+<section class="trends-page">
+    <div class="container-xl">
+        <div class="trends-layout">
+            <aside class="trends-sidebar">
+                <h1>@titleLead<br />@titleRest</h1>
+                <form method="get" asp-controller="Home" asp-action="Index" class="filter-form">
+                    <label class="visually-hidden" for="search">Search</label>
+                    <div class="search-field">
+                        <i class="bi bi-search"></i>
+                        <input id="search" name="search" value="@filters.Search" placeholder="Search..." />
+                    </div>
+
+                    <p class="filter-label">Article Categories:</p>
+                    <div class="category-list">
+                        @foreach (var tag in Model.Tags)
+                        {
+                            <label class="category-option">
+                                <input type="checkbox" name="categoryIds" value="@tag.Id" @(selected.Contains(tag.Id) ? "checked" : null) />
+                                <span>@tag.DisplayName</span>
+                            </label>
+                        }
+                    </div>
+
+                    <details class="more-filters" @((filters.Author != null || filters.FromDate != null || filters.ToDate != null || filters.Sort != "latest") ? "open" : null)>
+                        <summary>Author, date, and sort</summary>
+                        <label for="author">Author</label>
+                        <select id="author" name="author" class="form-select">
+                            <option value="">All authors</option>
+                           @foreach (var authorName in Model.Authors)
+                            {
+                                <option value="@authorName"
+                                        selected="@(filters.Author == authorName)">
+                                    @authorName
+                                </option>
+                            }
+                        </select>
+                        <label for="fromDate">From date</label>
+                        <input id="fromDate" type="date" name="fromDate" class="form-control" value="@filters.FromDate?.ToString("yyyy-MM-dd")" />
+                        <label for="toDate">To date</label>
+                        <input id="toDate" type="date" name="toDate" class="form-control" value="@filters.ToDate?.ToString("yyyy-MM-dd")" />
+                        <label for="sort">Sort</label>
+                        <select id="sort" name="sort" class="form-select">
+                            <option value="latest" selected="@(filters.Sort == "latest")">Latest first</option>
+                            <option value="oldest" selected="@(filters.Sort == "oldest")">Oldest first</option>
+                            <option value="popular" selected="@(filters.Sort == "popular")">Most popular</option>
+                        </select>
+                    </details>
+
+                    <input type="hidden" name="page" value="1" />
+                    <input type="hidden" name="pageSize" value="@filters.PageSize" />
+                    <button type="submit" class="btn btn-brand w-100">Apply filters</button>
+                </form>
+                <p class="found-count">Found @(posts?.TotalCount ?? 0) posts</p>
+            </aside>
+
+            <div class="trends-results">
+                @{
+                    var hasFilters = !string.IsNullOrEmpty(filters.Search)
+                        || !string.IsNullOrEmpty(filters.Author)
+                        || filters.FromDate.HasValue
+                        || filters.ToDate.HasValue
+                        || selected.Count > 0
+                        || filters.Sort != "latest";
+                }
+                @if (hasFilters)
+                {
+                    <div class="active-filters">
+                        <div class="chip-row">
+                            @if (!string.IsNullOrEmpty(filters.Search))
+                            {
+                                <a class="filter-chip" href="@PageUrl(1, keepSearch: false)">“@filters.Search” <span aria-hidden="true">&times;</span></a>
+                            }
+                            @foreach (var categoryId in selected)
+                            {
+                                var tag = Model.Tags.FirstOrDefault(item => item.Id == categoryId);
+                                if (tag != null)
+                                {
+                                    <a class="filter-chip" href="@PageUrl(1, filters.CategoryIds.Where(id => id != categoryId))">@tag.DisplayName <span aria-hidden="true">&times;</span></a>
+                                }
+                            }
+                            @if (!string.IsNullOrEmpty(filters.Author))
+                            {
+                                <a class="filter-chip" href="@PageUrl(1, keepAuthor: false)">@filters.Author <span aria-hidden="true">&times;</span></a>
+                            }
+                            @if (filters.FromDate.HasValue || filters.ToDate.HasValue)
+                            {
+                                <a class="filter-chip" href="@PageUrl(1, keepDates: false)">
+                                    @(filters.FromDate?.ToString("dd MMM yyyy") ?? "Any") – @(filters.ToDate?.ToString("dd MMM yyyy") ?? "Any")
+                                    <span aria-hidden="true">&times;</span>
+                                </a>
+                            }
+                        </div>
+                        <a class="btn btn-clear" asp-controller="Home" asp-action="Index">Clear All Filters</a>
+                    </div>
+                }
+
+                @if (Model.Featured != null && posts != null && posts.PageIndex == 1 && string.IsNullOrEmpty(filters.Search) && selected.Count == 0 && string.IsNullOrEmpty(filters.Author))
+                {
+                    <article class="featured-story">
+                        <a class="story-cover" asp-controller="Blogs" asp-action="Index" asp-route-urlHandle="@Model.Featured.URLHandle">
+                            @if (!string.IsNullOrWhiteSpace(Model.Featured.FeaturedImageURL))
+                            {
+                                <img src="@Model.Featured.FeaturedImageURL" alt="" />
+                            }
+                            else
+                            {
+                                <span class="cover-fallback"></span>
+                            }
+                        </a>
+                        <div>
+                            <p class="eyebrow">Featured</p>
+                            <h2><a asp-controller="Blogs" asp-action="Index" asp-route-urlHandle="@Model.Featured.URLHandle">@Model.Featured.Heading</a></h2>
+                            <p>@Model.Featured.ShortDescription</p>
+                            <p class="story-meta">
+                                <span>@Model.Featured.Author</span>
+                                <span>@Model.Featured.PublishedDate.ToString("dd MMM yyyy")</span>
+                                <span>@ReadingTime.EstimateMinutes(Model.Featured.Content) min read</span>
+                                <span>@Model.Featured.ViewCount views</span>
+                            </p>
+                        </div>
+                    </article>
+                }
+
+                @if (posts != null && posts.Any())
+                {
+                    <div class="post-grid">
+                        @foreach (var blogPost in posts)
+                        {
+                            <partial name="_BlogCard" model="blogPost" />
+                        }
+                    </div>
+
+                    @if (posts.TotalPages > 1)
+                    {
+                        <nav class="story-pagination" aria-label="Stories">
+                            @if (posts.HasPreviousPage)
+                            {
+                                <a href="@PageUrl(posts.PageIndex - 1)" aria-label="Previous page">&lsaquo;</a>
+                            }
+                            @for (var number = 1; number <= posts.TotalPages; number++)
+                            {
+                                <a href="@PageUrl(number)" class="@(number == posts.PageIndex ? "is-current" : null)" aria-current="@(number == posts.PageIndex ? "page" : null)">@number</a>
+                            }
+                            @if (posts.HasNextPage)
+                            {
+                                <a href="@PageUrl(posts.PageIndex + 1)" aria-label="Next page">&rsaquo;</a>
+                            }
+                        </nav>
+                    }
+                }
+                else
+                {
+                    <div class="empty-state">
+                        <h2>No stories match those filters.</h2>
+                        <p>Try another title, author, category, or date range.</p>
+                        <a class="btn btn-clear" asp-controller="Home" asp-action="Index">Clear All Filters</a>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</section>

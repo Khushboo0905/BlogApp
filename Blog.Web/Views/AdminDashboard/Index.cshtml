@@ -1,0 +1,92 @@
+@model BlogDashboardStats
+@{
+    ViewData["Title"] = "Dashboard";
+    var maxBar = Math.Max(1, Math.Max(Model.Published, Math.Max(Model.Drafts, Model.Scheduled)));
+}
+
+<div class="panel-heading">
+    <div>
+        <p class="eyebrow">Dashboard</p>
+        <h1>Publishing overview</h1>
+    </div>
+</div>
+
+<div class="stat-grid">
+    <article class="stat-card">
+        <p>Published</p>
+        <strong>@Model.Published</strong>
+    </article>
+    <article class="stat-card">
+        <p>Drafts</p>
+        <strong>@Model.Drafts</strong>
+    </article>
+    <article class="stat-card">
+        <p>Scheduled</p>
+        <strong>@Model.Scheduled</strong>
+    </article>
+    <article class="stat-card">
+        <p>Views</p>
+        <strong>@Model.TotalViews</strong>
+    </article>
+    <article class="stat-card">
+        <p>Active subscribers</p>
+        <strong>@Model.ActiveSubscribers</strong>
+        <span>@Model.SubscriberCount total</span>
+    </article>
+</div>
+
+<section class="dashboard-panel">
+    <h2>Post mix</h2>
+    <div class="bar-row">
+        <span>Published</span>
+        <div><span style="width:@((Model.Published * 100) / maxBar)%"></span></div>
+        <strong>@Model.Published</strong>
+    </div>
+    <div class="bar-row">
+        <span>Drafts</span>
+        <div><span style="width:@((Model.Drafts * 100) / maxBar)%"></span></div>
+        <strong>@Model.Drafts</strong>
+    </div>
+    <div class="bar-row">
+        <span>Scheduled</span>
+        <div><span style="width:@((Model.Scheduled * 100) / maxBar)%"></span></div>
+        <strong>@Model.Scheduled</strong>
+    </div>
+</section>
+
+<section class="dashboard-panel">
+    <div class="panel-heading">
+        <h2>Recent activity</h2>
+        <a asp-controller="AdminBlogPosts" asp-action="List">View all</a>
+    </div>
+    @if (Model.RecentPosts.Any())
+    {
+        <div class="table-responsive data-table">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Story</th>
+                        <th>Status</th>
+                        <th>Author</th>
+                        <th>Views</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var post in Model.RecentPosts)
+                    {
+                        <tr>
+                            <td>@post.Heading</td>
+                            <td><partial name="_StatusBadge" model="post.PublicationStatus" /></td>
+                            <td>@post.Author</td>
+                            <td>@post.ViewCount</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <p class="field-hint">No posts yet.</p>
+    }
+</section>

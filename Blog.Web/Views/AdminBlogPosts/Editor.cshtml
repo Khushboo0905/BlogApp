@@ -1,0 +1,144 @@
+@model EditBlogPostRequest
+@{
+    ViewData["Title"] = Model.Id == Guid.Empty ? "New post" : "Edit post";
+    var isEdit = Model.Id != Guid.Empty;
+}
+
+<div class="editor-shell">
+    <div class="editor-heading">
+        <div>
+            <p class="eyebrow">Editor</p>
+            <h1>@(isEdit ? "Edit story" : "New story")</h1>
+        </div>
+        @if (isEdit)
+        {
+            <partial name="_StatusBadge" model="Model.PublicationStatus" />
+        }
+    </div>
+
+    <form method="post" asp-action="@(isEdit ? "Edit" : "Add")">
+        @if (!ViewData.ModelState.IsValid)
+        {
+            <div asp-validation-summary="All" class="alert alert-danger"></div>
+        }
+        <input type="hidden" asp-for="Id" />
+        <div class="editor-grid">
+            <section class="editor-main">
+                <label asp-for="Heading">Title</label>
+                <input asp-for="Heading" class="form-control form-control-lg" />
+                <span asp-validation-for="Heading" class="text-danger"></span>
+
+                <label asp-for="PageTitle">Page title</label>
+                <input asp-for="PageTitle" class="form-control" />
+
+                <label asp-for="ShortDescription">Short description</label>
+                <textarea asp-for="ShortDescription" class="form-control" rows="3"></textarea>
+                <span asp-validation-for="ShortDescription" class="text-danger"></span>
+
+                <label asp-for="Content">Content</label>
+                <textarea asp-for="Content" id="txtContent" class="form-control" rows="12"></textarea>
+                <span asp-validation-for="Content" class="text-danger"></span>
+
+                <label asp-for="Summary">60-Second Summary</label>
+                <textarea asp-for="Summary" class="form-control" rows="5"
+                          placeholder="Write a short summary that readers can understand in about 60 seconds..."></textarea>
+                <span asp-validation-for="Summary" class="text-danger"></span>
+
+                <p class="field-hint">
+                    This summary will be displayed as an alternative reading format for your readers.
+                </p>
+            </section>
+
+            <aside class="editor-side">
+                <label asp-for="Author">Author</label>
+                <input asp-for="Author" class="form-control" />
+                <span asp-validation-for="Author" class="text-danger"></span>
+
+                <label asp-for="URLHandle">URL handle</label>
+                <input asp-for="URLHandle" class="form-control" placeholder="Generated from the title if empty" />
+
+                <label for="featuredImageUpload">Cover image</label>
+                <input type="file" id="featuredImageUpload" class="form-control"
+                       accept="image/jpeg,image/png,image/gif,image/webp" />
+                <input asp-for="FeaturedImageURL" id="txtImgUrl" class="form-control" placeholder="Image URL" />
+                <span asp-validation-for="FeaturedImageURL" class="text-danger"></span>
+                <img id="featuredImageDisplay" alt="" class="cover-preview" src="@Model.FeaturedImageURL"
+                     style="@(string.IsNullOrWhiteSpace(Model.FeaturedImageURL) ? "display:none" : null)" />
+
+                <label asp-for="SelectedTags">Categories</label>
+                <select asp-for="SelectedTags" asp-items="Model.Tags" class="form-select" multiple size="6"></select>
+
+                <label for="ScheduledPublishUtc">Schedule (UTC)</label>
+                <input id="ScheduledPublishUtc" name="ScheduledPublishUtc" type="datetime-local" class="form-control"
+                       value="@Model.ScheduledPublishUtc?.ToString("yyyy-MM-ddTHH:mm")" />
+                <span asp-validation-for="ScheduledPublishUtc" class="text-danger"></span>
+                <p class="field-hint">Use a future UTC time. The publisher checks every two minutes, even if nobody has
+                    the site open.</p>
+
+                    <div class="editor-actions">
+                        <button type="submit" name="intent" value="draft" class="btn btn-outline-dark">Save as
+                            Draft</button>
+                            <button type="submit" name="intent" value="publish" class="btn btn-brand">Publish</button>
+                            <button type="submit" name="intent" value="schedule" class="btn btn-outline-dark">Schedule</button>
+                            @if (isEdit)
+                            {
+                                <a class="btn btn-link" asp-action="Preview" asp-route-id="@Model.Id">Preview</a>
+                            }
+                        </div>
+                    </aside>
+                </div>
+            </form>
+
+            @if (isEdit)
+            {
+                <form method="post" asp-action="Delete" asp-route-id="@Model.Id" class="delete-form"
+                      onsubmit="return confirm('Delete this post?');">
+                    <button type="submit" class="btn btn-outline-danger">Delete</button>
+                </form>
+            }
+        </div>
+
+        @section Scripts {
+            <script>
+                var editor = new FroalaEditor('#txtContent', {
+                    imageUploadURL: '/api/images',
+                    heightMin: 280
+                });
+
+                const featuredImageUploadElement = document.getElementById('featuredImageUpload');
+                const featuredImageUrlElement = document.getElementById('txtImgUrl');
+                const featuredImageDisplayElement = document.getElementById('featuredImageDisplay');
+
+                async function uploadFeaturedImage(e) {
+                    const file = e.target.files[0];
+                    if (!file) {
+                        return;
+                    }
+
+                    if (file.size > 5 * 1024 * 1024) {
+                        alert('Images must be 5 MB or smaller.');
+                        return;
+                    }
+
+                    const data = new FormData();
+                    data.append('file', file);
+
+                    const response = await fetch('/api/images', {
+                        method: 'POST',
+                        body: data
+                    });
+
+                    const result = await response.json();
+                    if (!response.ok) {
+                        alert(result.message || 'Image upload failed. You can still paste an image URL.');
+                        return;
+                    }
+
+                    featuredImageUrlElement.value = result.link;
+                    featuredImageDisplayElement.src = result.link;
+                    featuredImageDisplayElement.style.display = 'block';
+                }
+
+                featuredImageUploadElement.addEventListener('change', uploadFeaturedImage);
+            </script>
+        }

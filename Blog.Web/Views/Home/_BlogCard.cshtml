@@ -1,0 +1,31 @@
+@model BlogPost
+@{
+    var category = Model.Tags?.FirstOrDefault()?.DisplayName ?? "Story";
+    var minutes = ReadingTime.EstimateMinutes(Model.Content);
+}
+<article class="story-card">
+    <a class="story-cover" asp-controller="Blogs" asp-action="Index" asp-route-urlHandle="@Model.URLHandle">
+        @if (!string.IsNullOrWhiteSpace(Model.FeaturedImageURL))
+        {
+            <img src="@Model.FeaturedImageURL" alt="" />
+        }
+        else
+        {
+            <span class="cover-fallback" aria-hidden="true"></span>
+        }
+    </a>
+    <div class="story-body">
+        <p class="story-kicker">@category</p>
+        <h2><a asp-controller="Blogs" asp-action="Index" asp-route-urlHandle="@Model.URLHandle">@Model.Heading</a></h2>
+        <p class="story-excerpt">@Model.ShortDescription</p>
+        <p class="story-meta">
+            <span>@Model.Author</span>
+            <span>@Model.PublishedDate.ToString("dd MMM yyyy")</span>
+            <span>@minutes min read</span>
+            <span>@Model.ViewCount views</span>
+        </p>
+        <a class="btn btn-read" asp-controller="Blogs" asp-action="Index" asp-route-urlHandle="@Model.URLHandle">
+            <i class="bi bi-book"></i> Read More
+        </a>
+    </div>
+</article>

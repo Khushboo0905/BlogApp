@@ -1,0 +1,148 @@
+﻿@using Microsoft.AspNetCore.Identity
+@inject SignInManager<IdentityUser> signInManager
+
+@{
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var fullBleed = ViewData["FullBleed"] as bool? == true;
+    var isStaff = User.IsInRole("SuperAdmin");
+    var showAdminLinks = isStaff && controller.StartsWith("Admin");
+    var showAuthorLinks = !isStaff && User.IsInRole("User") && controller == "AdminBlogPosts";
+}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Bloggie</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+    href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560;9..144,650&family=Manrope:wght@400;500;600;700&display=swap"
+    rel="stylesheet" />
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/Blog.Web.styles.css" asp-append-version="true" />
+    <link href="https://cdn.jsdelivr.net/npm/froala-editor@4.0.10/css/froala_editor.pkgd.min.css" rel="stylesheet"
+          type="text/css" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet" />
+</head>
+
+<body>
+    <header class="site-header">
+        <nav class="navbar navbar-expand-lg">
+            <div class="container-xl">
+                <a class="navbar-brand" asp-controller="Home" asp-action="Index">Bloggie</a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#siteNav"
+                        aria-controls="siteNav" aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="siteNav">
+                    <ul class="navbar-nav me-auto">
+                        <li class="nav-item">
+                            <a class="nav-link" asp-controller="Home" asp-action="Index">Stories</a>
+                        </li>
+                        @if (isStaff || User.IsInRole("Admin"))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="AdminDashboard" asp-action="Index">
+                                    Dashboard
+                                </a>
+                            </li>
+                        }
+
+                        @if (User.IsInRole("Admin") || isStaff)
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="AdminBlogPosts" asp-action="Add">
+                                    Write
+                                </a>
+                            </li>
+                        }
+                    </ul>
+                    <div class="d-flex align-items-center gap-2 py-2 py-lg-0">
+                        @if (signInManager.IsSignedIn(User))
+                        {
+                            <span class="user-chip">@User.Identity?.Name</span>
+                            <a class="btn btn-outline-dark btn-sm" asp-controller="Account" asp-action="Logout">Logout</a>
+                        }
+                        else
+                        {
+                            <a class="btn btn-link nav-link px-2" asp-controller="Account" asp-action="Login">Login</a>
+                            <a class="btn btn-brand btn-sm" asp-controller="Account" asp-action="Register">Register</a>
+                        }
+                    </div>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    @if (TempData["SuccessMessage"] != null || TempData["ErrorMessage"] != null)
+    {
+        <div class="container-xl pt-3">
+            @if (TempData["SuccessMessage"] != null)
+            {
+                <div class="alert alert-success" role="status">@TempData["SuccessMessage"]</div>
+            }
+            @if (TempData["ErrorMessage"] != null)
+            {
+                <div class="alert alert-danger" role="alert">@TempData["ErrorMessage"]</div>
+            }
+        </div>
+    }
+
+    @if (showAdminLinks || showAuthorLinks)
+    {
+        <div class="container-xl pt-3">
+            <partial name="_AdminLinks" />
+        </div>
+    }
+
+    @if (fullBleed)
+    {
+        <main role="main">
+            @RenderBody()
+        </main>
+    }
+    else
+    {
+        <div class="container-xl page-shell">
+            <main role="main">
+                @RenderBody()
+            </main>
+        </div>
+    }
+
+    <footer class="site-footer">
+        <div class="container-xl">
+            <div class="newsletter-band">
+                <div>
+                    <p class="eyebrow">Newsletter</p>
+                    <h2>Stories, once a week.</h2>
+                    <p class="footer-note">We store your address here. Sending email needs a provider, and none is
+                        configured yet.</p>
+                    </div>
+                    <form asp-controller="Newsletter" asp-action="Subscribe" method="post" class="newsletter-form">
+                        <input type="hidden" name="returnUrl" value="@Context.Request.Path" />
+                        <label class="visually-hidden" for="newsletterEmail">Email</label>
+                        <input id="newsletterEmail" name="Email" type="email" class="form-control"
+                               placeholder="you@example.com" required maxlength="256" />
+                        <button type="submit" class="btn btn-brand">Subscribe</button>
+                    </form>
+                </div>
+                <div class="footer-meta">
+                    <span>&copy; @DateTime.UtcNow.Year Bloggie</span>
+                    <a asp-controller="Home" asp-action="Privacy">Privacy</a>
+                    <a asp-controller="Newsletter" asp-action="Unsubscribe">Unsubscribe</a>
+                </div>
+            </div>
+        </footer>
+
+        <script src="~/lib/jquery/dist/jquery.min.js"></script>
+        <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/froala-editor@4.0.10/js/froala_editor.pkgd.min.js"></script>
+        <script src="~/js/site.js" asp-append-version="true"></script>
+        @await RenderSectionAsync("Scripts", required: false)
+    </body>
+
+</html>

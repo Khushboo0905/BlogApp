@@ -1,0 +1,20 @@
+@model NewsletterSubscribeRequest
+@{
+    ViewData["Title"] = "Unsubscribe";
+}
+
+<div class="auth-card">
+    <p class="eyebrow">Newsletter</p>
+    <h1>Unsubscribe</h1>
+    @if (ViewBag.Message != null)
+    {
+        <div class="alert @(ViewBag.Succeeded == true ? "alert-success" : "alert-danger")" role="status">@ViewBag.Message</div>
+    }
+    <form method="post">
+        <div asp-validation-summary="All" class="text-danger"></div>
+        <label asp-for="Email">Email</label>
+        <input asp-for="Email" class="form-control" />
+        <span asp-validation-for="Email" class="text-danger"></span>
+        <button type="submit" class="btn btn-brand mt-3">Unsubscribe</button>
+    </form>
+</div>

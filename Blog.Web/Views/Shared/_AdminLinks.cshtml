@@ -1,0 +1,23 @@
+@{
+    var isStaff = User.IsInRole("Admin") || User.IsInRole("SuperAdmin");
+}
+<nav class="admin-links" aria-label="Administration">
+    @if (isStaff)
+    {
+        <a asp-controller="AdminBlogPosts" asp-action="List">My Posts</a>
+        <a asp-controller="AdminBlogPosts" asp-action="Add">New post</a>
+        <a asp-controller="AdminTags" asp-action="List">Tags</a>
+        
+        @if (User.IsInRole("SuperAdmin"))
+        {
+            <a asp-controller="AdminDashboard" asp-action="Index">Dashboard</a>
+            <a asp-controller="AdminUser" asp-action="List">Users</a>
+            <a asp-controller="AdminNewsletter" asp-action="List">Subscribers</a>
+        }
+    }
+    else
+    {
+        <a asp-controller="AdminBlogPosts" asp-action="List">My posts</a>
+        <a asp-controller="AdminBlogPosts" asp-action="Add">New post</a>
+    }
+</nav>

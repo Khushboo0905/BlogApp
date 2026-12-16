@@ -1,0 +1,122 @@
+﻿@model Blog.Web.Models.ViewModels.AddBlogPostsRequest
+
+<div class="container mx-auto my-5">
+    <div class="row justify-content-center">
+        <div class="col-12 col-lg-10">
+            <div class="shadow p-5 rounded bg-light">
+
+                <h1 class="mb-4 h3 text-center">Admin Blog Post</h1>
+                @if (!ViewData.ModelState.IsValid)
+                {
+                    <div asp-validation-summary="All" class="alert alert-danger"></div>
+                }
+                <form method="post">
+                    <div class="mb-3">
+                        <label class="form-label">Heading</label>
+                        <input type="text" class="form-control" id="txtHeading" asp-for="Heading" />
+                        <span asp-validation-for="Heading" class="text-danger"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Page Title</label>
+                        <input type="text" class="form-control" id="txtPagetitle" asp-for="PageTitle" />
+                        <span asp-validation-for="PageTitle" class="text-danger"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Content</label>
+                        <textarea class="form-control" id="txtContent" asp-for="Content"></textarea>
+                        <span asp-validation-for="Content" class="text-danger"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">60-Second Summary</label>
+                        <textarea class="form-control" asp-for="Summary" rows="5"
+                                  placeholder="Write a short summary that readers can understand in about 60 seconds..."></textarea>
+                        <span asp-validation-for="Summary" class="text-danger"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Short Description</label>
+                        <input type="text" class="form-control" id="txtShortDescription" asp-for="ShortDescription" />
+                        <span asp-validation-for="ShortDescription" class="text-danger"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Image Upload</label>
+                        <input type="file" id="featuredImageUpload" class="form-control" />
+                        <img id="featuredImageDisplay" style="display:none" width="150" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Image URL</label>
+                        <input type="text" class="form-control" id="txtImgUrl" asp-for="FeaturedImageURL" />
+                        <span asp-validation-for="FeaturedImageURL" class="text-danger"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">URL Handle</label>
+                        <input type="text" class="form-control" id="txtUrlHandle" asp-for="URLHandle" />
+                        <span asp-validation-for="URLHandle" class="text-danger"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Published Date</label>
+                        <input type="date" class="form-control" id="txtPublishedDate" asp-for="PublishedDate" />
+                        <span asp-validation-for="PublishedDate" class="text-danger"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Author</label>
+                        <input type="text" class="form-control" id="txtAuthor" asp-for="Author" />
+                        <span asp-validation-for="Author" class="text-danger"></span>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="flexIsVisible" asp-for="Visible" />
+                        <label class="form-check-label" for="flexIsVisible">
+                            Is Visible?
+                        </label>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Tags</label>
+                        <select class="form-select" asp-items="@Model.Tags" asp-for="SelectedTags"></select>
+                        
+                    </div>
+                    <div class="mb-3">
+                        <button type="submit" class="btn btn-dark">
+                            Save
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+                         
+
+@section Scripts {
+    <script>
+        var editor = new FroalaEditor('#txtContent', {
+            imageUploadURL: '/api/images'
+        });
+
+        const featuredImageUploadElement = document.getElementById('featuredImageUpload');
+        const featuredImageUrlElement = document.getElementById('txtImgUrl');
+        const featuredImageDisplayElement = document.getElementById('featuredImageDisplay');
+
+        async function uploadFeaturedImage(e) {
+            console.log(e.target.files[0]);
+
+            let data = new FormData();
+
+            data.append('file', e.target.files[0]);
+
+            await fetch('/api/images', {
+                method: 'POST',
+                headers: {
+                    'Accept': '*/*'
+                },
+                body: data
+            }).then(response => response.json())
+                .then(result => {
+                    featuredImageUrlElement.value = result.link;
+                    featuredImageDisplayElement.src = result.link;
+                    featuredImageDisplayElement.style.display = 'block';
+                })
+
+        }
+
+        featuredImageUploadElement.addEventListener('change', uploadFeaturedImage);
+    </script>
+}

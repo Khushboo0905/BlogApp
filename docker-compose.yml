@@ -1,0 +1,80 @@
+# Bloggie runs as one ASP.NET Core MVC site. Razor views are served by that site,
+# so there is no separate frontend container.
+#
+# Databases:
+#   sql-blog  -> BlogDB, volume blog_sql_data
+#   sql-auth  -> BlogAuthDB, volume auth_sql_data
+# The app connects with the Docker service names sql-blog and sql-auth.
+#
+# Migrations:
+# ApplyMigrations=true makes the web container call EF Core Migrate() for both
+# contexts on startup, retrying until SQL Server is healthy. Named volumes keep
+# the database files when containers are recreated. Do not point a local
+# `dotnet ef database update` at these service names from the host.
+
+services:
+  sql-blog:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD}
+    volumes:
+      - blog_sql_data:/var/opt/mssql
+    networks:
+      - blog-net
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -Q \"SELECT 1\" -b -o /dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+    restart: unless-stopped
+
+  sql-auth:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD}
+    volumes:
+      - auth_sql_data:/var/opt/mssql
+    networks:
+      - blog-net
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -Q \"SELECT 1\" -b -o /dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ApplyMigrations: "true"
+      ConnectionStrings__BloggieConnectionString: Server=sql-blog,1433;Database=BlogDB;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True;Encrypt=False
+      ConnectionStrings__BloggieAuthConnectionString: Server=sql-auth,1433;Database=BlogAuthDB;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True;Encrypt=False
+      Cloudinary__CloudName: ${CLOUDINARY_CLOUD_NAME}
+      Cloudinary__APIkey: ${CLOUDINARY_API_KEY}
+      Cloudinary__APIsecret: ${CLOUDINARY_API_SECRET}
+      Seed__SuperAdminPassword: ${SEED_SUPERADMIN_PASSWORD}
+    ports:
+      - "8080:8080"
+    depends_on:
+      sql-blog:
+        condition: service_healthy
+      sql-auth:
+        condition: service_healthy
+    networks:
+      - blog-net
+    restart: unless-stopped
+
+networks:
+  blog-net:
+    name: blog-net
+
+volumes:
+  blog_sql_data:
+  auth_sql_data:

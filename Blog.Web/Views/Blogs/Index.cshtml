@@ -1,0 +1,161 @@
+﻿@using Microsoft.AspNetCore.Identity
+@inject SignInManager<IdentityUser> signInManager
+@inject UserManager<IdentityUser> userManager
+
+@model Blog.Web.Models.ViewModels.BlogDetailsViewModel
+@{
+    ViewData["Title"] = Model.PageTitle;
+}
+<div class="article-page">
+    <div class="row justify-content-center">
+        <div class="col-12 col-lg-8">
+         @if (Model != null && !string.IsNullOrEmpty(Model.Heading))
+            {
+                @if (Model.IsPreview)
+                {
+                    <div class="alert alert-warning">Preview only. This story is not on the public site while it is @Model.PublicationStatus.ToString().ToLowerInvariant().</div>
+                }
+                <h1 class="mb-3">@Model.Heading</h1>
+                <div class="story-meta mb-3">
+                    <span>@Model.Author</span>
+                    <span>@Model.PublishedDate.ToString("dd MMM yyyy") UTC</span>
+                    <span>@Model.ReadingMinutes min read</span>
+                    <span>@Model.ViewCount views</span>
+                </div>
+
+                <div class="mb-3">
+                    @if (signInManager.IsSignedIn(User))
+                    {
+                        if (Model.liked)
+                        {
+                            <a id="btnLike" style="cursor:pointer">
+                                <i class="bi bi-hand-thumbs-up-fill"></i>
+                            </a>
+                        }
+                        else
+                        {
+                            <a id="btnLike" style="cursor:pointer">
+                                <i class="bi bi-hand-thumbs-up"></i>
+                            </a>
+                        }
+                       
+                    }
+
+                    <span id="totalLikes">@Model.TotalLikes</span> likes
+                </div>
+
+                <div class="d-flex mb-3">
+                 
+                    @foreach (var tag in Model.Tags)
+                    {
+                        <span class="badge bg-secondary me-1">@tag.Name</span>
+                    }
+                    
+                </div>
+                <img src="@Model.FeaturedImageURL" class="d-block img-fluid mb-3" />
+                <div class="mb-3 blog-content-details">
+                    @Html.Raw(Model.Content)
+                 </div>
+                @if (signInManager.IsSignedIn(User))
+                {
+                     <div class="card">
+                         <div class="card-header">
+                             <h5>Comments</h5>
+                     
+                                <form method="post">
+                                    <div class="mb-3">
+                                        <label class="form-label">Comment Description</label>
+                                        <input type="text" class="form-control" asp-for="CommentDescription"/>
+                                    </div>
+                                    <div class="mb-3">
+                                        <button type="submit" class="btn btn-dark">Submit</button>
+                                        <input type="hidden" asp-for="Id" />
+                                        <input type="hidden" asp-for="URLHandle" />
+                                    </div>
+                                </form>
+                        
+                         </div>
+                         <div class="card-body">
+                             @if(Model.Comments != null && Model.Comments.Any())
+                             {
+                                 @foreach(var comment in Model.Comments)
+                                 {
+                                     <div class="card mb-3">
+                                        <div class="card-body">
+                                        <div class="d-flex justify-content-between">
+                                            <span class="text-secondary fw-bold">@comment.Username</span>
+                                            <span class="text-secondary">@comment.CreatedDate.ToShortDateString()</span>
+                                        </div>
+                                         <div class="fw-bold">
+                                             @comment.Description
+                                         </div>
+                                      
+                                         </div>
+                                         </div>
+                                 
+                                 }
+                             }
+                             else
+                             {
+                                 <p>No comments yet. Be the first to comment!</p>
+                             }
+                        </div>
+                     </div>
+
+                }
+                }
+                else
+                {
+                    <p> Blog post not found!</p>
+                }
+        </div>
+    </div>
+</div>
+
+ @section Scripts {
+    <script>
+        const btnLikeElement = document.getElementById('btnLike');
+        const totalLikeElement = document.getElementById('totalLikes');
+
+        async function getTotalLikes() {
+            fetch('/api/blogpostlike/@Model.Id/totalLikes', {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': '*/*'
+                }
+            })
+            .then(data => data.json())
+            .then(result => {
+                totalLikeElement.innerHTML = result;
+            });
+        }
+
+        async function addLikeForBlog() {
+            fetch('/api/BlogPostLike/Add', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': '*/*'
+                },
+                body: JSON.stringify({
+                    blogPostId: '@Model.Id',
+                    userId: '@userManager.GetUserId(User)'
+                })
+            })
+            .then(() => {
+                btnLikeElement.innerHTML = '<i class="bi bi-hand-thumbs-up-fill"></i>';
+                btnLikeElement.removeEventListener('click', addLikeForBlog);
+                getTotalLikes();
+            });
+        }
+
+        if (btnLikeElement) {
+            btnLikeElement.addEventListener('click', addLikeForBlog);
+        }
+        if (totalLikeElement) {
+            getTotalLikes();
+        }
+    </script>
+
+}

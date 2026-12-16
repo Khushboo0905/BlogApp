@@ -1,0 +1,99 @@
+﻿@model PaginatedList<BlogPost>
+@{
+    ViewData["Title"] = "Posts";
+    var filters = ViewBag.Filters as BlogPostSearchRequest ?? new BlogPostSearchRequest();
+    var isSuperAdmin  = User.IsInRole("SuperAdmin");
+}
+
+<div class="panel-heading">
+    <div>
+        <p class="eyebrow">Publishing</p>
+        <h1>@(isSuperAdmin  ? "All posts" : "My posts")</h1>
+    </div>
+    <a class="btn btn-brand" asp-action="Add">New post</a>
+</div>
+
+<form method="get" class="list-filters">
+    <input class="form-control" type="search" name="search" value="@filters.Search" placeholder="Search title or content" />
+   <select class="form-select" name="status">
+    <option value="">All statuses</option>
+    <option value="Draft" selected="@(filters.Status == PublicationStatus.Draft)">Draft</option>
+    <option value="Scheduled" selected="@(filters.Status == PublicationStatus.Scheduled)">Scheduled</option>
+    <option value="Published" selected="@(filters.Status == PublicationStatus.Published)">Published</option>
+    </select>
+    <button class="btn btn-outline-dark" type="submit">Filter</button>
+</form>
+
+@if (Model.Any())
+{
+    <div class="table-responsive data-table">
+        <table class="table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Story</th>
+                    <th>Status</th>
+                    <th>Author</th>
+                    <th>Updated</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var post in Model)
+                {
+                    <tr>
+                        <td>
+                            <strong>@post.Heading</strong>
+                            <div class="table-tags">
+                                @if (post.Tags != null)
+                                {
+                                    foreach (var tag in post.Tags)
+                                    {
+                                        <span>@tag.DisplayName</span>
+                                    }
+                                }
+                            </div>
+                        </td>
+                        <td>
+                            <partial name="_StatusBadge" model="post.PublicationStatus" />
+                            @if (post.PublicationStatus == PublicationStatus.Scheduled && post.ScheduledPublishUtc.HasValue)
+                            {
+                                <div class="field-hint">@post.ScheduledPublishUtc.Value.ToString("dd MMM yyyy HH:mm") UTC</div>
+                            }
+                        </td>
+                        <td>@post.Author</td>
+                        <td>@post.PublishedDate.ToString("dd MMM yyyy")</td>
+                        <td class="text-end">
+                            <a class="btn btn-sm btn-outline-dark" asp-action="Edit" asp-route-id="@post.Id">Edit</a>
+                            <a class="btn btn-sm btn-link" asp-action="Preview" asp-route-id="@post.Id">Preview</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    @if (Model.TotalPages > 1)
+    {
+        <nav class="story-pagination" aria-label="Posts">
+            @if (Model.HasPreviousPage)
+            {
+                <a asp-action="List" asp-route-page="@(Model.PageIndex - 1)" asp-route-search="@filters.Search" asp-route-status="@filters.Status">Prev</a>
+            }
+            @for (var number = 1; number <= Model.TotalPages; number++)
+            {
+                <a asp-action="List" asp-route-page="@number" asp-route-search="@filters.Search" asp-route-status="@filters.Status" class="@(number == Model.PageIndex ? "is-current" : null)">@number</a>
+            }
+            @if (Model.HasNextPage)
+            {
+                <a asp-action="List" asp-route-page="@(Model.PageIndex + 1)" asp-route-search="@filters.Search" asp-route-status="@filters.Status">Next</a>
+            }
+        </nav>
+    }
+}
+else
+{
+    <div class="empty-state">
+        <h2>No posts yet.</h2>
+        <p>Save a draft or publish the first story.</p>
+    </div>
+}
